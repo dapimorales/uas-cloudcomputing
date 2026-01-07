@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Space Shooter Daoi v1.0.1</title>
+    <style>
+        body { background: #000; margin: 0; overflow: hidden; color: #ffcc00; font-family: 'Courier New', monospace; }
+        canvas { display: block; background: #000; }
+        #ui { position: absolute; top: 20px; left: 20px; font-size: 24px; font-weight: bold; text-shadow: 0 0 10px #ffcc00; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div id="ui">SCORE: <span id="score">0</span></div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let score = 0, gameActive = true, powerUpActive = false;
+        const player = { x: canvas.width/2, y: canvas.height - 80 };
+        let enemies = [], bullets = [], stars = [], powerUps = [];
+
+        // Inisialisasi Bintang
+        for (let i = 0; i < 100; i++) {
+            stars.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, s: Math.random()*2, sp: Math.random()*2+1 });
+        }
+
+        function fire() {
+            if(!gameActive) return;
+            if(powerUpActive) {
+                bullets.push({ x: player.x - 15, y: player.y, sp: 12 }, { x: player.x + 15, y: player.y, sp: 12 });
+            } else {
+                bullets.push({ x: player.x, y: player.y, sp: 10 });
+            }
+        }
+
+        function update() {
+            if(!gameActive) return;
+            ctx.fillStyle = "black";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw Stars
+            ctx.fillStyle = "white";
+            stars.forEach(s => {
+                s.y += s.sp;
+                if(s.y > canvas.height) s.y = 0;
+                ctx.fillRect(s.x, s.y, s.s, s.s);
+            });
+
+            // Draw Player
+            ctx.strokeStyle = '#ffcc00'; ctx.lineWidth = 3; ctx.beginPath();
+            ctx.moveTo(player.x, player.y); ctx.lineTo(player.x-20, player.y+30); ctx.lineTo(player.x+20, player.y+30);
+            ctx.closePath(); ctx.stroke();
+
+            // Bullets
+            bullets = bullets.filter(b => b.y > 0);
+            bullets.forEach(b => {
+                b.y -= b.sp; ctx.fillStyle = powerUpActive ? '#00fbff' : '#ffcc00';
+                ctx.fillRect(b.x-2, b.y, 4, 15);
+            });
+
+            // Enemies & Collision
+            enemies.forEach((en, ei) => {
+                en.y += en.sp; ctx.strokeStyle = '#ffcc00'; ctx.strokeRect(en.x, en.y, en.size, en.size);
+                
+                // Peluru kena musuh
+                bullets.forEach((b, bi) => {
+                    if(b.x > en.x && b.x < en.x+en.size && b.y > en.y && b.y < en.y+en.size) {
+                        enemies.splice(ei, 1); bullets.splice(bi, 1);
+                        score += 20; scoreEl.innerText = score;
+                    }
+                });
+
+                // Pesawat kena musuh
+                if (en.y + en.size > player.y && en.x < player.x+20 && en.x+en.size > player.x-20) {
+                    gameActive = false;
+                    alert("GAME OVER! Score: " + score);
+                    location.reload();
+                }
+            });
+            enemies = enemies.filter(en => en.y < canvas.height);
+
+            // Power-Ups
+            powerUps.forEach((p, pi) => {
+                p.y += p.sp; ctx.fillStyle = "#00fbff"; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, Math.PI*2); ctx.fill();
+                if(Math.hypot(player.x - p.x, player.y - p.y) < 30) {
+                    powerUpActive = true; powerUps.splice(pi, 1);
+                    setTimeout(() => powerUpActive = false, 5000);
+                }
+            });
+
+            requestAnimationFrame(update);
+        }
+
+        window.addEventListener('mousemove', (e) => { player.x = e.clientX; });
+        window.addEventListener('mousedown', fire);
+        setInterval(() => {
+            if(!gameActive) return;
+            enemies.push({ x: Math.random()*(canvas.width-40), y: -50, sp: 2+(score/1000), size: 35 });
+            if(Math.random() < 0.1) powerUps.push({ x: Math.random()*canvas.width, y: -20, sp: 2 });
+        }, 800);
+        update();
+    </script>
+</body>
+</html>
