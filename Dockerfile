@@ -1,4 +1,4 @@
-# Menggunakan Runtime Python versi slim agar image ringan 
+# Menggunakan Runtime Python versi slim agar image ringann
 FROM python:3.9-slim
 
 # Menentukan direktori kerja di dalam container
